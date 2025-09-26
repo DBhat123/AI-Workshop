@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>IT Asset Admin Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Simple scrollbar polish */
+    .thin-scrollbar::-webkit-scrollbar { height: 8px; width: 8px; }
+    .thin-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen">
+  <!-- Header -->
+  <header class="sticky top-0 z-20 bg-white/80 backdrop-blur border-b border-slate-200">
+    <div class="max-w-7xl mx-auto px-4 py-4 flex items-center justify-between">
+      <div class="flex items-center gap-3">
+        <div class="size-9 rounded-2xl bg-indigo-600/10 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-5 text-indigo-600">
+            <path d="M12 2a5 5 0 0 1 5 5v1h1a3 3 0 0 1 3 3v6a3 3 0 0 1-3 3h-1v1a1 1 0 1 1-2 0v-1H9v1a1 1 0 1 1-2 0v-1H6a3 3 0 0 1-3-3v-6a3 3 0 0 1 3-3h1V7a5 5 0 0 1 5-5Zm3 6V7a3 3 0 1 0-6 0v1h6Z"/>
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-xl sm:text-2xl font-semibold">IT Asset Admin Dashboard</h1>
+          <p class="text-xs sm:text-sm text-slate-500">Track laptops, phones, and tablets. Manage lifecycle, patches, OS, assignments, and alerts.</p>
+        </div>
+      </div>
+
+      <!-- Controls: Add Demo, Auto-refresh, Regenerate Alerts -->
+      <div class="flex flex-wrap items-center gap-2">
+        <button id="addDemoBtn" class="px-3 py-2 rounded-xl bg-slate-900 text-white text-sm hover:bg-slate-800">Add Demo Asset</button>
+        <div class="flex items-center gap-2 bg-white border border-slate-200 rounded-xl px-3 py-2">
+          <label class="text-xs text-slate-500">Auto‑refresh</label>
+          <select id="autoRefreshSelect" class="text-sm outline-none bg-transparent">
+            <option value="off">Off</option>
+            <option value="5000">5s</option>
+            <option value="10000">10s</option>
+            <option value="30000">30s</option>
+            <option value="60000">60s</option>
+          </select>
+        </div>
+        <button id="regenAlertsBtn" class="px-3 py-2 rounded-xl bg-indigo-600 text-white text-sm hover:bg-indigo-500">Regenerate Alerts</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="max-w-7xl mx-auto px-4 py-6 space-y-6">
+    <!-- Summary Bar -->
+    <section id="summaryBar" class="grid grid-cols-2 md:grid-cols-5 gap-3">
+      <!-- Cards populated by JS -->
+    </section>
+
+    <!-- Smart Assistant -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-start gap-3">
+        <div class="mt-1 size-8 rounded-xl bg-emerald-600/10 flex items-center justify-center">
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" class="size-5 text-emerald-600">
+            <path d="M12 2a10 10 0 1 1-7.07 2.93A10 10 0 0 1 12 2Zm1 5h-2v5h5v-2h-3V7Z"/>
+          </svg>
+        </div>
+        <div class="flex-1">
+          <div class="flex items-center justify-between">
+            <h2 class="text-base sm:text-lg font-semibold">Smart Assistant</h2>
+            <div class="flex gap-2">
+              <button id="refreshSuggestionsBtn" class="px-3 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-sm">Refresh Suggestions</button>
+              <button id="applyAllSuggestionsBtn" class="px-3 py-2 rounded-xl bg-emerald-600 text-white text-sm hover:bg-emerald-500">Apply All</button>
+            </div>
+          </div>
+          <p class="text-sm text-slate-500 mt-1">Actionable recommendations based on fleet health and policy heuristics.</p>
+          <ul id="suggestionsList" class="mt-3 space-y-2">
+            <!-- Suggestions populated by JS -->
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <!-- Alerts Panel -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-center justify-between">
+        <h2 class="text-base sm:text-lg font-semibold">Alerts</h2>
+        <span id="alertCountBadge" class="text-xs px-2 py-1 rounded-full bg-rose-50 text-rose-700 border border-rose-200">0</span>
+      </div>
+      <p class="text-sm text-slate-500">Issues flagged by policy checks. Each alert includes a short rationale.</p>
+      <div id="alertsList" class="mt-3 grid gap-2 md:grid-cols-2">
+        <!-- Alerts populated by JS -->
+      </div>
+    </section>
+
+    <!-- Asset Grid -->
+    <section class="bg-white rounded-2xl shadow-sm border border-slate-200 p-4">
+      <div class="flex items-center justify-between gap-2 flex-wrap">
+        <h2 class="text-base sm:text-lg font-semibold">Assets</h2>
+        <div class="flex items-center gap-2">
+          <input id="searchInput" type="text" placeholder="Search by ID, type, or user…" class="w-56 px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm outline-none focus:ring-2 ring-indigo-200"/>
+          <select id="statusFilter" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+            <option value="all">All Statuses</option>
+            <option>provisioned</option>
+            <option>assigned</option>
+            <option>up-for-replacement</option>
+            <option>retired</option>
+          </select>
+          <select id="typeFilter" class="px-3 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm">
+            <option value="all">All Types</option>
+            <option>laptop</option>
+            <option>mobile</option>
+            <option>tablet</option>
+          </select>
+        </div>
+      </div>
+
+      <div id="assetGrid" class="mt-4 grid sm:grid-cols-2 lg:grid-cols-3 gap-3">
+        <!-- Cards populated by JS -->
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 hidden">
+    <div class="px-4 py-2 rounded-xl bg-slate-900 text-white shadow-lg text-sm"></div>
+  </div>
+
+<script>
+/*****************
+ * Data Model
+ *****************/
+const STATUS = ["provisioned", "assigned", "up-for-replacement", "retired"];
+const TYPES = ["laptop", "mobile", "tablet"];
+const PATCH = ["applied", "pending"];
+const OS = ["up-to-date", "pending"];
+
+let assets = [];
+let refreshTimer = null;
+
+/*****************
+ * Utilities
+ *****************/
+const fmt = (d) => new Date(d).toLocaleString();
+const daysAgo = (n) => Date.now() - n*24*60*60*1000;
+const randOf = (arr) => arr[Math.floor(Math.random()*arr.length)];
+const randInt = (min, max) => Math.floor(Math.random()*(max-min+1)) + min;
+const id = () => 'AS-' + Math.random().toString(36).slice(2, 7).toUpperCase();
+const sampleUsers = ["Unassigned", "Alex Chen", "Priya Singh", "Rohit Kumar", "Maria Garcia", "Samir Patel", "Fatima Noor", "James Lee", "Aditi Rao", "John Park"]; 
+
+function toast(msg){
+  const t = document.querySelector('#toast');
+  const box = t.firstElementChild; box.textContent = msg; t.classList.remove('hidden');
+  setTimeout(()=> t.classList.add('hidden'), 1800);
+}
+
+/*****************
+ * Demo Asset Factory
+ *****************/
+function makeDemoAsset(){
+  const type = randOf(TYPES);
+  const assigned = Math.random() < 0.7 ? randOf(sampleUsers.slice(1)) : "Unassigned"; // 30% unassigned
+  const status = assigned !== "Unassigned" ? "assigned" : "provisioned";
+
+  const createdAt = daysAgo(randInt(5, 1200)); // up to ~3.3 years old
+  const lastUpdated = daysAgo(randInt(0, 40));
+  const lastAssignedAt = assigned === "Unassigned" ? createdAt : daysAgo(randInt(0, 120));
+
+  // Older devices more likely pending OS or flagged for replacement
+  const ageDays = Math.floor((Date.now()-createdAt)/86400000);
+  const osStatus = Math.random() < (ageDays > 800 ? 0.7 : ageDays > 400 ? 0.5 : 0.25) ? "pending" : "up-to-date";
+  const patchStatus = Math.random() < 0.35 ? "pending" : "applied";
+  const maybeReplace = ageDays > 1000 || (type === 'laptop' && ageDays > 900);
+  const lifecycle = maybeReplace ? (Math.random()<0.4?"up-for-replacement":status) : status;
+
+  return {
+    id: id(),
+    type,
+    status: lifecycle,
+    patchStatus,
+    osStatus,
+    assignedTo: assigned,
+    lastUpdated,
+    createdAt,
+    lastAssignedAt,
+  };
+}
+
+/*****************
+ * Rendering
+ *****************/
+function renderSummary(){
+  const total = assets.length;
+  const byType = TYPES.reduce((acc,t)=> (acc[t]=assets.filter(a=>a.type===t).length, acc), {});
+  const upForReplacement = assets.filter(a=>a.status==='up-for-replacement').length;
+  const pendingPatch = assets.filter(a=>a.patchStatus==='pending').length;
+  const pendingOS = assets.filter(a=>a.osStatus==='pending').length;
+
+  const cards = [
+    { label: 'Total Assets', value: total },
+    { label: 'Laptops', value: byType.laptop||0 },
+    { label: 'Mobiles', value: byType.mobile||0 },
+    { label: 'Tablets', value: byType.tablet||0 },
+    { label: 'Up for Replacement', value: upForReplacement },
+  ];
+
+  const summaryEl = document.querySelector('#summaryBar');
+  summaryEl.innerHTML = '';
+  const topRow = document.createElement('div');
+  topRow.className = 'col-span-2 md:col-span-5 grid grid-cols-2 md:grid-cols-5 gap-3';
+
+  cards.forEach(c=>{
+    const el = document.createElement('div');
+    el.className = 'bg-white border border-slate-200 rounded-2xl p-4 shadow-sm';
+    el.innerHTML = `<div class="text-xs text-slate-500">${c.label}</div><div class="text-2xl font-semibold mt-1">${c.value}</div>`;
+    topRow.appendChild(el);
+  });
+
+  const bottomRow = document.createElement('div');
+  bottomRow.className = 'col-span-2 md:col-span-5 grid grid-cols-3 gap-3';
+
+  [
+    { label: 'Pending Patches', value: pendingPatch, tone:'amber' },
+    { label: 'Pending OS Updates', value: pendingOS, tone:'rose' },
+    { label: 'Unassigned', value: assets.filter(a=>a.assignedTo==='Unassigned').length, tone:'slate' },
+  ].forEach(c=>{
+    const el = document.createElement('div');
+    const tone = c.tone;
+    el.className = `bg-white border border-slate-200 rounded-2xl p-4 shadow-sm`;
+    el.innerHTML = `<div class="text-xs text-slate-500">${c.label}</div><div class="text-2xl font-semibold mt-1">${c.value}</div>`;
+    bottomRow.appendChild(el);
+  });
+
+  summaryEl.appendChild(topRow);
+  summaryEl.appendChild(bottomRow);
+}
+
+function assetBadge(text, color){
+  return `<span class="px-2 py-0.5 rounded-full text-xs border ${color.bg} ${color.text} ${color.border}">${text}</span>`;
+}
+
+function statusColor(status){
+  switch(status){
+    case 'assigned': return {bg:'bg-emerald-50', text:'text-emerald-700', border:'border-emerald-200'};
+    case 'provisioned': return {bg:'bg-sky-50', text:'text-sky-700', border:'border-sky-200'};
+    case 'up-for-replacement': return {bg:'bg-amber-50', text:'text-amber-700', border:'border-amber-200'};
+    case 'retired': return {bg:'bg-slate-100', text:'text-slate-600', border:'border-slate-200'};
+    default: return {bg:'bg-slate-50', text:'text-slate-700', border:'border-slate-200'};
+  }
+}
+
+function renderAssets(){
+  const grid = document.querySelector('#assetGrid');
+  const q = document.querySelector('#searchInput').value.toLowerCase();
+  const sf = document.querySelector('#statusFilter').value;
+  const tf = document.querySelector('#typeFilter').value;
+
+  const filtered = assets.filter(a=>{
+    const matchesQuery = !q || [a.id, a.type, a.assignedTo].join(' ').toLowerCase().includes(q);
+    const matchesStatus = sf==='all' || a.status===sf;
+    const matchesType = tf==='all' || a.type===tf;
+    return matchesQuery && matchesStatus && matchesType;
+  });
+
+  grid.innerHTML = '';
+  filtered.forEach(a=>{
+    const card = document.createElement('div');
+    card.className = 'border border-slate-200 rounded-2xl p-4 bg-white shadow-sm flex flex-col gap-3';
+
+    const hdr = document.createElement('div');
+    hdr.className = 'flex items-center justify-between';
+    hdr.innerHTML = `
+      <div>
+        <div class="text-xs text-slate-500">Asset ID</div>
+        <div class="font-semibold">${a.id}</div>
+      </div>
+      <div class="space-x-1">
+        ${assetBadge(a.type, {bg:'bg-indigo-50', text:'text-indigo-700', border:'border-indigo-200'})}
+        ${assetBadge(a.status, statusColor(a.status))}
+      </div>`;
+
+    const body = document.createElement('div');
+    body.className = 'grid grid-cols-2 gap-2 text-sm';
+    body.innerHTML = `
+      <div class="text-slate-500">Patch</div>
+      <div>${assetBadge(a.patchStatus, a.patchStatus==='pending'?{bg:'bg-amber-50', text:'text-amber-700', border:'border-amber-200'}:{bg:'bg-emerald-50', text:'text-emerald-700', border:'border-emerald-200'})}</div>
+      <div class="text-slate-500">OS Update</div>
+      <div>${assetBadge(a.osStatus, a.osStatus==='pending'?{bg:'bg-rose-50', text:'text-rose-700', border:'border-rose-200'}:{bg:'bg-emerald-50', text:'text-emerald-700', border:'border-emerald-200'})}</div>
+      <div class="text-slate-500">Assigned User</div>
+      <div>${a.assignedTo}</div>
+      <div class="text-slate-500">Last Updated</div>
+      <div>${fmt(a.lastUpdated)}</div>
+    `;
+
+    const actions = document.createElement('div');
+    actions.className = 'flex flex-wrap gap-2 pt-1';
+    actions.innerHTML = `
+      <button class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs hover:bg-slate-200" data-action="assign">${a.assignedTo==='Unassigned'?'Assign':'Reassign'}</button>
+      ${a.assignedTo!=='Unassigned'?`<button class="px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs hover:bg-slate-200" data-action="unassign">Unassign</button>`:''}
+      <button class="px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs hover:bg-emerald-500" data-action="patch">Mark Patch Applied</button>
+      <button class="px-3 py-1.5 rounded-xl bg-sky-600 text-white text-xs hover:bg-sky-500" data-action="os">Update OS</button>
+      <button class="px-3 py-1.5 rounded-xl bg-amber-600 text-white text-xs hover:bg-amber-500" data-action="replace">Flag for Replacement</button>
+      <button class="px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs hover:bg-slate-800" data-action="retire">Retire</button>
+    `;
+
+    // Wire actions
+    actions.addEventListener('click', (e)=>{
+      const btn = e.target.closest('button'); if(!btn) return;
+      const act = btn.dataset.action;
+      if(act==='assign'){
+        const name = prompt('Assign to (name or email):', a.assignedTo==='Unassigned'?'':a.assignedTo);
+        if(name && name.trim()){
+          a.assignedTo = name.trim();
+          a.status = 'assigned';
+          a.lastAssignedAt = Date.now();
+          a.lastUpdated = Date.now();
+          toast(`Assigned ${a.id} to ${a.assignedTo}`);
+        }
+      } else if(act==='unassign'){
+        a.assignedTo = 'Unassigned';
+        a.status = 'provisioned';
+        a.lastUpdated = Date.now();
+        toast(`Unassigned ${a.id}`);
+      } else if(act==='patch'){
+        a.patchStatus = 'applied';
+        a.lastUpdated = Date.now();
+        toast(`Patch marked applied for ${a.id}`);
+      } else if(act==='os'){
+        a.osStatus = 'up-to-date';
+        a.lastUpdated = Date.now();
+        toast(`OS updated for ${a.id}`);
+      } else if(act==='replace'){
+        a.status = 'up-for-replacement';
+        a.lastUpdated = Date.now();
+        toast(`${a.id} flagged for replacement`);
+      } else if(act==='retire'){
+        a.status = 'retired';
+        a.assignedTo = 'Unassigned';
+        a.lastUpdated = Date.now();
+        toast(`${a.id} retired`);
+      }
+      refreshAll();
+    });
+
+    card.appendChild(hdr);
+    card.appendChild(body);
+    card.appendChild(actions);
+    grid.appendChild(card);
+  });
+}
+
+/*****************
+ * Alerts & Suggestions
+ *****************/
+function generateAlerts(){
+  const now = Date.now();
+  const alerts = [];
+  assets.forEach(a=>{
+    const idleDays = Math.floor((now - (a.lastAssignedAt || a.createdAt))/86400000);
+
+    if(a.osStatus==='pending'){
+      const overdue = Math.floor((now - a.lastUpdated)/86400000) > 14; // pending OS for >14 days
+      alerts.push({
+        severity: overdue ? 'high' : 'medium',
+        title: `${a.id}: OS update pending`,
+        rationale: overdue ? 'Pending for >14 days — prioritize security baseline compliance.' : 'Device not on latest OS — schedule update.',
+      });
+    }
+
+    if(a.patchStatus==='pending'){
+      alerts.push({
+        severity: 'medium',
+        title: `${a.id}: Security patch pending`,
+        rationale: 'Patch not applied — address to reduce vulnerability exposure.',
+      });
+    }
+
+    if(a.assignedTo==='Unassigned' && idleDays>30 && a.status!== 'retired'){
+      alerts.push({
+        severity: 'low',
+        title: `${a.id}: Unassigned for ${idleDays} days`,
+        rationale: 'Idle asset — consider reassigning or retiring to free up CAPEX.',
+      });
+    }
+
+    if(a.status==='up-for-replacement'){
+      alerts.push({
+        severity: 'medium',
+        title: `${a.id}: Up for replacement`,
+        rationale: 'Lifecycle stage reached — plan procurement and schedule data migration.',
+      });
+    }
+  });
+  return alerts;
+}
+
+function renderAlerts(){
+  const container = document.querySelector('#alertsList');
+  const badge = document.querySelector('#alertCountBadge');
+  const alerts = generateAlerts();
+  badge.textContent = alerts.length;
+  container.innerHTML = '';
+
+  const tone = (sev)=>{
+    switch(sev){
+      case 'high': return ['bg-rose-50','text-rose-700','border-rose-200'];
+      case 'medium': return ['bg-amber-50','text-amber-700','border-amber-200'];
+      default: return ['bg-slate-50','text-slate-700','border-slate-200'];
+    }
+  };
+
+  alerts.forEach(a=>{
+    const [bg,txt,border] = tone(a.severity);
+    const el = document.createElement('div');
+    el.className = `p-3 rounded-xl border ${border} ${bg}`;
+    el.innerHTML = `<div class="font-medium ${txt}">${a.title}</div><div class="text-xs mt-1 ${txt}">${a.rationale}</div>`;
+    container.appendChild(el);
+  });
+}
+
+function buildSuggestions(){
+  const suggestions = [];
+  const pendingOS = assets.filter(a=>a.osStatus==='pending' && a.status!=='retired');
+  const pendingPatch = assets.filter(a=>a.patchStatus==='pending' && a.status!=='retired');
+  const idle = assets.filter(a=>a.assignedTo==='Unassigned' && ((Date.now() - (a.lastAssignedAt||a.createdAt)) > 30*86400000) && a.status!=='retired');
+  const replaceSoon = assets.filter(a=>a.status==='up-for-replacement');
+
+  if(pendingOS.length>=3){
+    suggestions.push({
+      id:'bulk-os',
+      text:`Bulk update OS on ${pendingOS.length} devices pending updates`,
+      apply: ()=>{ pendingOS.forEach(a=>{ a.osStatus='up-to-date'; a.lastUpdated=Date.now(); }); toast('Bulk OS update applied'); refreshAll(); }
+    });
+  } else if(pendingOS.length>0){
+    suggestions.push({ id:'schedule-os', text:`Schedule OS updates for ${pendingOS.length} device(s) this week`, apply: ()=>{ pendingOS.forEach(a=>{ a.osStatus='up-to-date'; a.lastUpdated=Date.now(); }); toast('OS updates scheduled & marked complete'); refreshAll(); } });
+  }
+
+  if(pendingPatch.length>0){
+    suggestions.push({
+      id:'bulk-patch',
+      text:`Roll out security patches to ${pendingPatch.length} device(s)`,
+      apply: ()=>{ pendingPatch.forEach(a=>{ a.patchStatus='applied'; a.lastUpdated=Date.now(); }); toast('Security patches applied'); refreshAll(); }
+    });
+  }
+
+  if(idle.length>0){
+    suggestions.push({
+      id:'reassign-idle',
+      text:`Reassign ${idle.length} idle unassigned asset(s) to new joiners`,
+      apply: ()=>{ idle.forEach(a=>{ a.assignedTo='Unassigned'; }); toast('Added to reassignment pool'); refreshAll(); }
+    });
+  }
+
+  if(replaceSoon.length>0){
+    suggestions.push({
+      id:'schedule-replacements',
+      text:`Schedule replacement workflow for ${replaceSoon.length} device(s)`,
+      apply: ()=>{ replaceSoon.forEach(a=>{ a.status='up-for-replacement'; }); toast('Replacements scheduled'); refreshAll(); }
+    });
+  }
+
+  return suggestions;
+}
+
+function renderSuggestions(){
+  const list = document.querySelector('#suggestionsList');
+  const items = buildSuggestions();
+  list.innerHTML = '';
+  if(items.length===0){
+    const li = document.createElement('li');
+    li.className = 'text-sm text-slate-500';
+    li.textContent = 'All good! No immediate actions suggested.';
+    list.appendChild(li);
+    return;
+  }
+  items.forEach(s=>{
+    const li = document.createElement('li');
+    li.className = 'flex items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-xl p-3';
+    li.innerHTML = `<span class="text-sm">${s.text}</span>`;
+    const btn = document.createElement('button');
+    btn.className = 'px-3 py-1.5 rounded-xl bg-emerald-600 text-white text-xs hover:bg-emerald-500';
+    btn.textContent = 'Apply';
+    btn.addEventListener('click', s.apply);
+    li.appendChild(btn);
+    list.appendChild(li);
+  });
+}
+
+/*****************
+ * Auto Refresh (Simulated telemetry drift)
+ *****************/
+function simulateDrift(){
+  // Randomly toggle some states to emulate live updates
+  assets.forEach(a=>{
+    if(a.status==='retired') return;
+    if(Math.random()<0.05){ a.patchStatus = randOf(PATCH); a.lastUpdated = Date.now(); }
+    if(Math.random()<0.05){ a.osStatus = randOf(OS); a.lastUpdated = Date.now(); }
+    if(Math.random()<0.02){ a.status = 'up-for-replacement'; a.lastUpdated = Date.now(); }
+  });
+}
+
+function setAutoRefresh(ms){
+  if(refreshTimer) clearInterval(refreshTimer), refreshTimer=null;
+  if(ms && ms !== 'off'){
+    refreshTimer = setInterval(()=>{ simulateDrift(); refreshAll(); }, Number(ms));
+  }
+}
+
+/*****************
+ * Refresh orchestration
+ *****************/
+function refreshAll(){
+  renderSummary();
+  renderAssets();
+  renderAlerts();
+  renderSuggestions();
+}
+
+/*****************
+ * Event Wiring
+ *****************/
+function wireUI(){
+  document.querySelector('#addDemoBtn').addEventListener('click', ()=>{ assets.unshift(makeDemoAsset()); refreshAll(); });
+  document.querySelector('#regenAlertsBtn').addEventListener('click', ()=>{ renderAlerts(); toast('Alerts regenerated'); });
+  document.querySelector('#refreshSuggestionsBtn').addEventListener('click', ()=>{ renderSuggestions(); toast('Suggestions refreshed'); });
+  document.querySelector('#applyAllSuggestionsBtn').addEventListener('click', ()=>{
+    const bundle = buildSuggestions(); bundle.forEach(s=> s.apply());
+  });
+  document.querySelector('#autoRefreshSelect').addEventListener('change', (e)=>{ setAutoRefresh(e.target.value); toast(`Auto‑refresh: ${e.target.value==='off'?'Off':(Number(e.target.value)/1000+'s')}`); });
+  document.querySelector('#searchInput').addEventListener('input', renderAssets);
+  document.querySelector('#statusFilter').addEventListener('change', renderAssets);
+  document.querySelector('#typeFilter').addEventListener('change', renderAssets);
+}
+
+/*****************
+ * Bootstrap
+ *****************/
+(function init(){
+  // Seed some demo assets
+  assets = Array.from({length: 12}, ()=> makeDemoAsset());
+  wireUI();
+  refreshAll();
+})();
+</script>
+</body>
+</html>
